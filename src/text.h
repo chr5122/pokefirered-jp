@@ -152,6 +152,5 @@ void RestoreTextColors(u8 *fgColor, u8 *bgColor, u8 *shadowColor);
 void DecompressGlyphTile(const u16 *src, u16 *dest);
 u8 GetLastTextColor(u8 colorType);
 void CopyGlyphToWindow(struct TextPrinter *textPrinter);
-void ClearTextSpan(struct TextPrinter *textPrinter, u32 width);
 
 #endif

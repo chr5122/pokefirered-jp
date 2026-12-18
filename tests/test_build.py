@@ -102,3 +102,10 @@ class MatchingTests(unittest.TestCase):
             subprocess.run([os.environ.get('CC', 'cc'), '-std=c99', '-Wall', '-Werror',
                             str(ROOT / 'tests/text.c'), '-o', exe], check=True)
             subprocess.run([exe], check=True)
+
+    def test_window_blit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / 'window_blit'
+            subprocess.run([os.environ.get('CC', 'cc'), '-std=c99', '-Wall', '-Werror', '-Wno-pointer-to-int-cast',
+                            str(ROOT / 'tests/window_blit.c'), '-o', exe], check=True)
+            subprocess.run([exe], check=True)

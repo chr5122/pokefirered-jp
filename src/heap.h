@@ -14,5 +14,8 @@ extern void *ArenaAlloc(struct HeapNode *, unsigned int);
 extern void *ArenaAllocZeroed(struct HeapNode *, unsigned int);
 extern void ArenaFree(struct HeapNode *, void *);
 extern int ArenaCheck(struct HeapNode *, void *);
+extern void *Alloc(unsigned int size);
+extern void *AllocZeroed(unsigned int size);
+extern void Free(void *data);
 
 #endif

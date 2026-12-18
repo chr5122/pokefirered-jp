@@ -278,6 +278,3 @@ void CopyGlyphToWindow_Parameterized(void *tileData, u16 currentX, u16 currentY,
     }
 }
 
-void ClearTextSpan(struct TextPrinter *textPrinter, u32 width)
-{
-}
