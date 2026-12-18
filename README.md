@@ -6,17 +6,18 @@ Early matching decompilation for Japanese FireRed (BPRJ) and LeafGreen (BPGJ), r
 
 ## 目前能做什么
 
-目前已还原 **87 个函数**。两版各有 **8,620 字节** 来自 C 编译段（含对齐与常量），其余 **16,768,596 字节** 来自本地原版。两版已在本地逐字节重建。整份镜像一致只验证构建结果，不能据此推算游戏逻辑还原比例。
+目前已还原 **125 个函数**。两版各有 **16,300 字节** 来自 C 编译段（含对齐与常量），其余 **16,760,916 字节** 来自本地原版。两版已在本地逐字节重建。整份镜像一致只验证构建结果，不能据此推算游戏逻辑还原比例。
 
 | 文件 | ROM 文件偏移，左闭右开 | 函数数 | 范围 |
 | --- | --- | ---: | --- |
 | [arena_init.c](src/arena_init.c) | 0x292C–0x295C | 2 | 初始化空闲块和堆链表 |
 | [heap.c](src/heap.c) | 0x2B80–0x2C1C | 6 | 堆接口和遍历，底层分配、释放与检查仍用原版 |
 | [text_init.c](src/text_init.c) | 0x2C1C–0x2C28 | 1 | 设置字体表指针 |
-| [text_printer.c](src/text_printer.c) | 0x2C28–0x3AF0 | 14 | 打印队列、颜色查表、字形绘制，含一个原版空函数 |
-| [text_fonts.c](src/text_fonts.c) | 0x5348–0x5C5C | 14 | 字体入口、按键等待、箭头和 RenderText 控制码处理 |
-| [text_width.c](src/text_width.c) | 0x5D90–0x5DC0 | 1 | 字体宽度函数查找 |
-| [text_glyphs.c](src/text_glyphs.c) | 0x6234–0x668C | 17 | 按键图标、日文字形解压与字宽 |
+| [text_printer.c](src/text_printer.c) | 0x2C28–0x3AEC | 13 | 打印队列、颜色查表和字形绘制 |
+| [window.c](src/window.c) | 0x3AEC–0x4A2C | 21 | 窗口管理，含原版空函数 |
+| [blit.c](src/blit.c) | 0x4A2C–0x5000 | 5 | 位图绘制 |
+| [window_8bpp.c](src/window_8bpp.c) | 0x5000–0x5348 | 7 | 8 位窗口，含原版空函数 |
+| [text.c](src/text.c) | 0x5348–0x668C | 38 | 渲染、等待、测宽、光标、按键图标与日文字形解压 |
 | [name_fields.c](src/name_fields.c) | 0x8870–0x8900 | 3 | 日版昵称和玩家名的 5 字节上限及终止符 |
 | [string.c](src/string.c) | 0x8900–0x89F4 | 7 | 原生字符串复制、追加、长度、比较 |
 | [expand.c](src/expand.c) | 0x8B48–0x8C34 | 1 | FD 递归占位符展开、FC 控制参数复制 |
@@ -70,7 +71,7 @@ LG_ROM := /path/to/leafgreen.gba
 3. 运行 `make test` 和两个版本的构建。编译段从原版提取范围中排除，链接器检查各段大小，最后核对每个编译段和整个文件。差异会显示 ROM 文件偏移。
 4. 提交源码、测试和核对结果。请勿提交 ROM、存档、字库、提取物、构建产物或私人路径。未验证的版本请明确标注。
 
-[第一轮文本引擎记录](GEMINI_HANDOFF_TEXT_01.md)列出 46 个新增函数以及尚待还原的字符串测宽、粗体渲染与光标逻辑。任何进度统计都要区分 C 编译、汇编和原版保留区。
+[第一轮文本引擎记录](GEMINI_HANDOFF_TEXT_01.md)列出 46 个新增函数。[第二轮记录](GEMINI_HANDOFF_TEXT_02.md)补齐测宽、粗体和光标等逻辑。先前标为 ClearTextSpan 的空函数现归入窗口模块。任何进度统计都要区分 C 编译、汇编和原版保留区。
 
 ## 来源与范围
 
