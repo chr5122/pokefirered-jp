@@ -6,20 +6,24 @@ Early matching decompilation for Japanese FireRed (BPRJ) and LeafGreen (BPGJ), r
 
 ## 目前能做什么
 
-首版还原 16 个函数。两版各有 **460 字节** 来自 C 编译段（含对齐与常量），其余 **16,776,756 字节** 来自本地原版。两版已在本地逐字节重建。整份镜像一致只验证构建结果，不能据此推算游戏逻辑还原比例。
+目前已还原 **62 个函数**。两版各有 **7,728 字节** 来自 C 编译段（含对齐与常量），其余 **16,769,488 字节** 来自本地原版。两版已在本地逐字节重建。整份镜像一致只验证构建结果，不能据此推算游戏逻辑还原比例。
 
 | 文件 | ROM 文件偏移，左闭右开 | 函数数 | 范围 |
 | --- | --- | ---: | --- |
 | [arena_init.c](src/arena_init.c) | 0x292C–0x295C | 2 | 初始化空闲块和堆链表 |
 | [heap.c](src/heap.c) | 0x2B80–0x2C1C | 6 | 堆接口和遍历，底层分配、释放与检查仍用原版 |
 | [text_init.c](src/text_init.c) | 0x2C1C–0x2C28 | 1 | 设置字体表指针 |
+| [text_printer.c](src/text_printer.c) | 0x2C28–0x3AF0 | 14 | 打印队列、颜色查表、字形绘制，含一个原版空函数 |
+| [text_fonts.c](src/text_fonts.c) | 0x5348–0x5C5C | 14 | 字体入口、按键等待、箭头和 RenderText 控制码处理 |
+| [text_width.c](src/text_width.c) | 0x5D90–0x5DC0 | 1 | 字体宽度函数查找 |
+| [text_glyphs.c](src/text_glyphs.c) | 0x6234–0x668C | 17 | 按键图标、日文字形解压与字宽 |
 | [string.c](src/string.c) | 0x8900–0x89F4 | 7 | 原生字符串复制、追加、长度、比较 |
 
 本工程与[中文本地化工具](https://github.com/chr5122/frlg-jp-cn)独立。只接受下表中的日文原版，暂不生成汉化版或修改版。
 
 ## 无 ROM 测试
 
-装好 Make、Python 3.9+ 和本机 C 编译器后，在项目根目录执行 `make test`。GitHub Actions 只做这组测试，使用合成数据，覆盖输入检查、布局分区、错误定位及字符串行为。
+装好 Make、Python 3.9+ 和本机 C 编译器后，在项目根目录执行 `make test`。GitHub Actions 只做这组测试，使用合成数据，覆盖输入检查、布局分区、错误定位、字符串与打印器行为、字形解压和跨图块绘制。
 
 ## 本地重建
 
@@ -56,6 +60,10 @@ LG_ROM := /path/to/leafgreen.gba
 3. 运行 `make test` 和两个版本的构建。编译段从原版提取范围中排除，链接器检查各段大小，最后核对每个编译段和整个文件。差异会显示 ROM 文件偏移。
 4. 提交源码、测试和核对结果。请勿提交 ROM、存档、字库、提取物、构建产物或私人路径。未验证的版本请明确标注。
 
-下一步优先处理文本打印器初始化与堆内部函数。任何进度统计都要区分 C 编译、汇编和原版保留区。
+[第一轮文本引擎记录](GEMINI_HANDOFF_TEXT_01.md)列出 46 个新增函数以及尚待还原的字符串测宽、粗体渲染与光标逻辑。任何进度统计都要区分 C 编译、汇编和原版保留区。
+
+## 来源与范围
+
+日版文本引擎工作参考了 [pret/pokefirered](https://github.com/pret/pokefirered/tree/c75f352304d529f6ba92d4f74b9cf8b5c3810788) 的英文版反编译成果，部分函数和宏与其 [text.c](https://github.com/pret/pokefirered/blob/c75f352304d529f6ba92d4f74b9cf8b5c3810788/src/text.c) 及 [text_printer.c](https://github.com/pret/pokefirered/blob/c75f352304d529f6ba92d4f74b9cf8b5c3810788/src/text_printer.c) 相同。感谢 pret 及贡献者。日版的结构布局、控制码行为、字形入口和链接地址按 BPRJ、BPGJ 原版验证。本仓库的 MIT 许可范围限于自有构建工具、测试与文档，不覆盖还原的游戏代码和第三方成果。
 
 本项目为非官方研究工程，与任天堂、Game Freak 和 The Pokémon Company 无隶属关系。仓库不附带原游戏素材或第三方工具链。构建工具、测试和文档的授权见 [LICENSE](LICENSE)。

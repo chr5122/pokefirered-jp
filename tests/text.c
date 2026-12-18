@@ -11,7 +11,7 @@ u16 sFontHalfRowLookupTable[0x51];
 u16 sLastTextBgColor;
 u16 sLastTextFgColor;
 u16 sLastTextShadowColor;
-const u8 sFontHalfRowOffsets[0x100] = {0};
+const u8 sFontHalfRowOffsets[0x100] = {[1] = 0x50};
 TextFlags gTextFlags;
 
 void CopyWindowToVram(u8 windowId, u8 mode)
@@ -42,6 +42,35 @@ int main(void)
     /* Index 0 is all bgColor (1), index 80 (0x50) is all shadowColor (3). */
     assert(sFontHalfRowLookupTable[0] == 0x1111);
     assert(sFontHalfRowLookupTable[0x50] == 0x3333);
+
+    /* Alternate high and low byte indices. Exercise both halves of a tile. */
+    {
+        u16 src[8] = {0x0100, 0x0001};
+        u16 dst[16];
+        DecompressGlyphTile(src, dst);
+        assert(dst[0] == 0x3333 && dst[1] == 0x1111);
+        assert(dst[2] == 0x1111 && dst[3] == 0x3333);
+        assert(dst[15] == 0x1111);
+    }
+
+    /* Draw through the bottom edge of a tile, preserving adjacent pixels. */
+    {
+        struct TextPrinter tp = {0};
+        u8 buffer[64] = {0};
+        gWindows[0].tileData = buffer;
+        gWindows[0].window.width = 1;
+        gWindows[0].window.height = 2;
+        tp.printerTemplate.currentY = 7;
+        tp.printerTemplate.currentX = 7;
+        gGlyphInfo.width = gGlyphInfo.height = 2;
+        gGlyphInfo.pixels[0] = 0x12;
+        gGlyphInfo.pixels[4] = 0x34;
+        buffer[31] = 0xf5;
+        CopyGlyphToWindow(&tp);
+        assert(buffer[31] == 0x25 && buffer[35] == 0x40);
+        assert(buffer[32] == 0 && buffer[36] == 0);
+        gWindows[0].tileData = NULL;
+    }
 
     SaveTextColors(&fg, &bg, &shadow);
     assert(fg == 2 && bg == 1 && shadow == 3);

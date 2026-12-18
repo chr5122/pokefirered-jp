@@ -140,6 +140,7 @@ extern const u8 sFontHalfRowOffsets[0x100];
 extern TextFlags gTextFlags;
 
 void CopyWindowToVram(u8 windowId, u8 mode);
+void SetFontsPointer(const struct FontInfo *fonts);
 void DeactivateAllTextPrinters(void);
 u16 AddTextPrinterParameterized(u8 windowId, u8 fontId, const u8 *str, u8 x, u8 y, u8 speed, void (*callback)(struct TextPrinterTemplate *, u16));
 bool16 AddTextPrinter(struct TextPrinterTemplate *textSubPrinter, u8 speed, void (*callback)(struct TextPrinterTemplate *, u16));

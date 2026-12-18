@@ -7,7 +7,9 @@
 
 ## 1. 新增已匹配函数清单（双版本地址与字节数）
 
-火红（`BPRJ`）与叶绿（`BPGJ`）在本轮全部 46 个函数上的 ROM 入口地址及函数体大小完全一致；跨版本差异（`_call_via_r1`/`_call_via_r2`、`m4aMPlayStop`/`m4aMPlayContinue` 及只读数据表指针）通过 `tools/layout.py` 中的 `TARGET_IMPORTS` 与 `TARGET_SYMBOLS` 在链接阶段按目标版本分别解析，源码完全共享。
+本文保留交接时的分支状态。下列地址为左闭右开区间，字节数包含函数末尾对齐填充。独立复核中，两版新增 46 个 ELF 函数符号的大小合计均为 7,236 字节，另有 32 字节对齐。累计 62 个函数的符号大小为 7,690 字节，另有 38 字节对齐。`ClearTextSpan` 在这两版都是立即返回的空函数。
+
+火红（`BPRJ`）与叶绿（`BPGJ`）在本轮全部 46 个函数上的 ROM 入口地址及占用范围完全一致；跨版本差异（`_call_via_r1`/`_call_via_r2`、`m4aMPlayStop`/`m4aMPlayContinue` 及只读数据表指针）通过 `tools/layout.py` 中的 `TARGET_IMPORTS` 与 `TARGET_SYMBOLS` 在链接阶段按目标版本分别解析，源码完全共享。
 
 ### 1.1 `src/text_printer.c`（`0x08002C28..0x08003AF0`，14 个函数，3,784 B）
 

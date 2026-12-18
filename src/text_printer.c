@@ -148,7 +148,7 @@ void DecompressGlyphTile(const u16 *src, u16 *dest)
 
     for (i = 0; i < 16; i++)
     {
-        int offsetIndex = ((i << 31) != 0) ? (u8)*src++ : (*src >> 8);
+        int offsetIndex = (((u32)i << 31) != 0) ? (u8)*src++ : (*src >> 8);
         dest[i] = sFontHalfRowLookupTable[sFontHalfRowOffsets[offsetIndex]];
     }
 }
@@ -180,7 +180,7 @@ u8 GetLastTextColor(u8 colorType)
         _8pixbuf = *(u32 *)src;                                                                                                              \
         for (xAdd = 0, xpos = left + widthOffset; xAdd < width; xAdd++, xpos++)                                                              \
         {                                                                                                                                    \
-            dst = (u8 *)((tilesDest) + ((xpos >> 1) & 3) + ((xpos >> 3) << 5) + (((ypos >> 3) * (sizeX)) << 5) + ((u32)(ypos << 29) >> 27)); \
+            dst = (u8 *)((tilesDest) + ((xpos >> 1) & 3) + ((xpos >> 3) << 5) + (((ypos >> 3) * (sizeX)) << 5) + (((u32)ypos << 29) >> 27)); \
             toOrr = (_8pixbuf >> (xAdd * 4)) & 0xF;                                                                                          \
             if (toOrr != 0)                                                                                                                  \
             {                                                                                                                                \

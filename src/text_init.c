@@ -1,7 +1,6 @@
-/* The font descriptor layout is still opaque. */
-extern const void *fontTable;
+#include "text.h"
 
-void SetFontsPointer(const void *fonts)
+void SetFontsPointer(const struct FontInfo *fonts)
 {
     fontTable = fonts;
 }
