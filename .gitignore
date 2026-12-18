@@ -1,0 +1,16 @@
+/build/
+/baseroms/
+/local.mk
+*.gba
+*.GBA
+*.bin
+*.elf
+*.o
+*.map
+*.sav
+*.srm
+*.ss[0-9]*
+*.zip
+*.7z
+__pycache__/
+.DS_Store
