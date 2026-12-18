@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from layout import (BASE, IMPORTS, RAM, SIZE, TARGET_IMPORTS, TARGET_SYMBOLS,
-                    TARGETS, UNITS, partition)
+                    TARGETS, TARGET_UNITS, UNITS, partition)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -44,8 +44,13 @@ def compile_unit(run, compiler, unit):
         data=asm + b'\n.text\n.align 2, 0\n')
 
 
+def units_for(game):
+    return tuple(sorted((*UNITS, *TARGET_UNITS.get(game, ()))))
+
+
 def generate_layout(work, data, game=None):
-    # Only the complement of UNITS goes to the assembler. Imported symbols
+    units = units_for(game)
+    # Only the complement of the selected units goes to the assembler. Imported symbols
     # are marked Thumb so the linker can emit direct calls without veneers.
     asm = ['.thumb']
     symbols = dict(RAM)
@@ -64,7 +69,7 @@ def generate_layout(work, data, game=None):
             if offset in pending:
                 raise ValueError(f'duplicate import offset: {offset:#x}')
             pending[offset] = symbol
-    for start, end, name in partition(UNITS, SIZE):
+    for start, end, name in partition(units, SIZE):
         if name:
             selector = f'{name}.o(.text)'
         else:
@@ -94,6 +99,7 @@ def generate_layout(work, data, game=None):
 
 def build(game, rom, compiler):
     target = TARGETS[game]
+    units = units_for(game)
     dest = ROOT / 'build' / game
     if dest.resolve() in rom.resolve().parents:
         raise ValueError('keep input outside the output directory')
@@ -109,20 +115,20 @@ def build(game, rom, compiler):
             return subprocess.run(command, cwd=work, input=data, check=True,
                                   stdout=subprocess.PIPE).stdout
 
-        for unit in UNITS:
+        for unit in units:
             compile_unit(run, compiler, unit)
         raw_size = generate_layout(work, data, game)
         run('arm-none-eabi-as', '-mcpu=arm7tdmi', '-o', 'original.o', 'original.s')
         run('arm-none-eabi-ld', '-T', 'layout.ld', '-Map', game + '.map',
-            '-o', game + '.elf', 'original.o', *(u.name + '.o' for u in UNITS))
+            '-o', game + '.elf', 'original.o', *(u.name + '.o' for u in units))
         run('arm-none-eabi-objcopy', '-O', 'binary', game + '.elf', game + '.gba')
         rebuilt = (work / (game + '.gba')).read_bytes()
-        for start, end, name in UNITS:
+        for start, end, name in units:
             compare(data[start:end], rebuilt[start:end], start)
         compare(data, rebuilt)
         report = {'game': game, 'input_sha256': digest(data), 'output_sha256': digest(rebuilt),
                   'bytes_from_input': raw_size, 'bytes_from_c_sections': SIZE - raw_size,
-                  'units': [u._asdict() for u in UNITS]}
+                  'units': [u._asdict() for u in units]}
         (work / 'match.json').write_text(json.dumps(report, indent=2) + '\n')
         for filename in (game + '.elf', game + '.map', game + '.gba', 'match.json'):
             (work / filename).replace(dest / filename)

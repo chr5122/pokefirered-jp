@@ -31,8 +31,17 @@ UNITS = (
     Unit(0x5348, 0x5C5C, 'text_fonts'),
     Unit(0x5D90, 0x5DC0, 'text_width'),
     Unit(0x6234, 0x668C, 'text_glyphs'),
+    Unit(0x8870, 0x8900, 'name_fields'),
     Unit(0x8900, 0x89F4, 'string'),
+    Unit(0x8B48, 0x8C34, 'expand'),
+    Unit(0x8C94, 0x8E00, 'placeholders'),
 )
+
+# These code sections move independently across versions.
+TARGET_UNITS = {
+    'firered': (Unit(0x13D3D4, 0x13D468, 'dynamic_slots'),),
+    'leafgreen': (Unit(0x13D3AC, 0x13D440, 'dynamic_slots'),),
+}
 
 # Shared Thumb entry points still supplied by the local input.
 IMPORTS = {
@@ -55,12 +64,14 @@ TARGET_IMPORTS = {
     'firered': {
         0x1C1228: 'm4aMPlayContinue',
         0x1C18F8: 'm4aMPlayStop',
+        0x1C7AC8: '_call_via_r0',
         0x1C7ACC: '_call_via_r1',
         0x1C7AD0: '_call_via_r2',
     },
     'leafgreen': {
         0x1C1204: 'm4aMPlayContinue',
         0x1C18D4: 'm4aMPlayStop',
+        0x1C7AA4: '_call_via_r0',
         0x1C7AA8: '_call_via_r1',
         0x1C7AAC: '_call_via_r2',
     },
@@ -69,6 +80,19 @@ TARGET_IMPORTS = {
 # Target-specific ROM data symbols still supplied by the local input.
 TARGET_SYMBOLS = {
     'firered': {
+        'sHonorificFemale': 0x083DD1E0,
+        'sHonorificMale': 0x083DD1DD,
+        'sRivalDefaultMale': 0x083DD210,
+        'sRivalDefaultFemale': 0x083DD20C,
+        'sVersionName': 0x083DD1EA,
+        'sTeam1': 0x083DD1F2,
+        'sTeam2': 0x083DD1EE,
+        'sLeader1': 0x083DD1FB,
+        'sLeader2': 0x083DD1F6,
+        'sLegend1': 0x083DD206,
+        'sLegend2': 0x083DD200,
+        'sPlaceholderFunctions': 0x081F1364,
+        'sEmptyString': 0x083DD1DC,
         'sFontHalfRowOffsets': 0x081CDF40,
         'sDownArrowTiles': 0x081CE048,
         'sDownArrowYCoords': 0x081CE548,
@@ -87,6 +111,19 @@ TARGET_SYMBOLS = {
         'sFontBoldJapaneseGlyphs': 0x081EF13C,
     },
     'leafgreen': {
+        'sHonorificFemale': 0x083DD050,
+        'sHonorificMale': 0x083DD04D,
+        'sRivalDefaultMale': 0x083DD080,
+        'sRivalDefaultFemale': 0x083DD07C,
+        'sVersionName': 0x083DD054,
+        'sTeam1': 0x083DD05E,
+        'sTeam2': 0x083DD062,
+        'sLeader1': 0x083DD066,
+        'sLeader2': 0x083DD06B,
+        'sLegend1': 0x083DD070,
+        'sLegend2': 0x083DD076,
+        'sPlaceholderFunctions': 0x081F1340,
+        'sEmptyString': 0x083DD04C,
         'sFontHalfRowOffsets': 0x081CDF1C,
         'sDownArrowTiles': 0x081CE024,
         'sDownArrowYCoords': 0x081CE524,
@@ -107,6 +144,12 @@ TARGET_SYMBOLS = {
 }
 
 RAM = {
+    'sDynamicSlots': 0x0203F2C0,
+    'gStringVar1': 0x02021C4C,
+    'gStringVar2': 0x02021C60,
+    'gStringVar3': 0x02021C74,
+    'gStringUnknown': 0x02022070,
+    'gSaveBlock1Ptr': 0x03005048,
     'sTempTextPrinter': 0x02020010,
     'sTextPrinters': 0x02020030,
     'gWindows': 0x02020430,

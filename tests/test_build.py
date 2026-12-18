@@ -19,7 +19,10 @@ class MatchingTests(unittest.TestCase):
         self.assertEqual(spans[-1][1], SIZE)
         for left, right in zip(spans, spans[1:]):
             self.assertEqual(left[1], right[0])
-        self.assertEqual({u.name for u in UNITS}, {p.stem for p in (ROOT / 'src').glob('*.c')})
+        for game in TARGETS:
+            units = build.units_for(game)
+            self.assertEqual({u.name for u in units}, {p.stem for p in (ROOT / 'src').glob('*.c')})
+            self.assertEqual(sum(b - a for a, b, _ in partition(units, SIZE)), SIZE)
 
     def test_bad_regions(self):
         for bad in (Unit(4, 12, 'b'), Unit(8, 8, 'b'), Unit(9, 12, 'b'),
@@ -52,7 +55,7 @@ class MatchingTests(unittest.TestCase):
         units = [Unit(4, 12, 'one'), Unit(12, 16, 'two'), Unit(20, 32, 'three')]
         with tempfile.TemporaryDirectory() as tmp, patch.multiple(
                 build, SIZE=32, UNITS=units, IMPORTS={16: 'TestFunction'},
-                TARGET_IMPORTS={}, TARGET_SYMBOLS={}):
+                TARGET_IMPORTS={}, TARGET_SYMBOLS={}, TARGET_UNITS={}):
             work = Path(tmp)
             self.assertEqual(build.generate_layout(work, data), 8)
             self.assertEqual((work / 'unmatched.bin').read_bytes(), data[:4] + data[16:20])
@@ -64,7 +67,7 @@ class MatchingTests(unittest.TestCase):
         data = bytes(range(32))
         units = [Unit(4, 12, 'one')]
         with tempfile.TemporaryDirectory() as tmp, patch.multiple(
-                build, SIZE=32, UNITS=units, RAM={'ramSym': 0x03000000},
+                build, SIZE=32, UNITS=units, RAM={'ramSym': 0x03000000}, TARGET_UNITS={},
                 IMPORTS={16: 'SharedFn'},
                 TARGET_IMPORTS={'firered': {20: 'TargetFn'}},
                 TARGET_SYMBOLS={'firered': {'romTable': BASE + 24}}):
@@ -102,3 +105,27 @@ class MatchingTests(unittest.TestCase):
             subprocess.run([os.environ.get('CC', 'cc'), '-std=c99', '-Wall', '-Werror',
                             str(ROOT / 'tests/text.c'), '-o', exe], check=True)
             subprocess.run([exe], check=True)
+
+    def test_fields(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / 'fields'
+            subprocess.run([os.environ.get('CC', 'cc'), '-std=c99', '-Wall', '-Werror',
+                            str(ROOT / 'tests/fields.c'), str(ROOT / 'src/string.c'),
+                            '-o', exe], check=True)
+            subprocess.run([exe], check=True)
+
+    def test_moved_code(self):
+        data = bytes(range(24))
+        moved = {'firered': (Unit(8, 12, 'second'),),
+                 'leafgreen': (Unit(16, 20, 'second'),)}
+        with tempfile.TemporaryDirectory() as tmp, patch.multiple(
+                build, SIZE=24, UNITS=(Unit(0, 4, 'first'),), IMPORTS={},
+                TARGET_UNITS=moved, TARGET_IMPORTS={}, TARGET_SYMBOLS={}):
+            work = Path(tmp)
+            for game, (section,) in moved.items():
+                self.assertEqual(build.generate_layout(work, data, game), 16)
+                self.assertEqual((work / 'unmatched.bin').read_bytes(),
+                                 data[4:section.start] + data[section.end:])
+            moved['firered'] = (Unit(0, 4, 'second'),)
+            with self.assertRaises(ValueError):
+                build.generate_layout(work, data, 'firered')
