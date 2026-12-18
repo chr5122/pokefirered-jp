@@ -129,3 +129,10 @@ class MatchingTests(unittest.TestCase):
             moved['firered'] = (Unit(0, 4, 'second'),)
             with self.assertRaises(ValueError):
                 build.generate_layout(work, data, 'firered')
+
+    def test_window_blit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / 'window_blit'
+            subprocess.run([os.environ.get('CC', 'cc'), '-std=c99', '-Wall', '-Werror', '-Wno-pointer-to-int-cast',
+                            str(ROOT / 'tests/window_blit.c'), '-o', exe], check=True)
+            subprocess.run([exe], check=True)
