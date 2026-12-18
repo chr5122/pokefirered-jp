@@ -1,0 +1,63 @@
+/* Exercise the reconstructed text printer routines on synthetic data only. */
+#include <assert.h>
+#include "../src/text.h"
+
+const struct FontInfo *fontTable;
+struct TextPrinter sTempTextPrinter;
+struct TextPrinter sTextPrinters[NUM_TEXT_PRINTERS];
+struct Window gWindows[32];
+struct GlyphInfo gGlyphInfo;
+u16 sFontHalfRowLookupTable[0x51];
+u16 sLastTextBgColor;
+u16 sLastTextFgColor;
+u16 sLastTextShadowColor;
+const u8 sFontHalfRowOffsets[0x100] = {0};
+TextFlags gTextFlags;
+
+void CopyWindowToVram(u8 windowId, u8 mode)
+{
+    (void)windowId;
+    (void)mode;
+}
+
+#include "../src/text_printer.c"
+
+int main(void)
+{
+    u8 fg = 0, bg = 0, shadow = 0;
+
+    sTextPrinters[0].active = TRUE;
+    sTextPrinters[31].active = TRUE;
+    assert(IsTextPrinterActive(0) == TRUE);
+    assert(IsTextPrinterActive(31) == TRUE);
+    DeactivateAllTextPrinters();
+    assert(IsTextPrinterActive(0) == FALSE);
+    assert(IsTextPrinterActive(31) == FALSE);
+
+    GenerateFontHalfRowLookupTable(2, 1, 3);
+    assert(GetLastTextColor(0) == 2);
+    assert(GetLastTextColor(2) == 1);
+    assert(GetLastTextColor(1) == 3);
+    assert(GetLastTextColor(9) == 0);
+    /* Index 0 is all bgColor (1), index 80 (0x50) is all shadowColor (3). */
+    assert(sFontHalfRowLookupTable[0] == 0x1111);
+    assert(sFontHalfRowLookupTable[0x50] == 0x3333);
+
+    SaveTextColors(&fg, &bg, &shadow);
+    assert(fg == 2 && bg == 1 && shadow == 3);
+
+    GenerateFontHalfRowLookupTable(5, 6, 7);
+    assert(GetLastTextColor(0) == 5);
+    RestoreTextColors(&fg, &bg, &shadow);
+    assert(GetLastTextColor(0) == 2);
+    assert(GetLastTextColor(2) == 1);
+    assert(GetLastTextColor(1) == 3);
+
+    /* AddTextPrinter fails cleanly when fontTable is unset. */
+    fontTable = NULL;
+    {
+        struct TextPrinterTemplate tmpl = {0};
+        assert(AddTextPrinter(&tmpl, 0, NULL) == FALSE);
+    }
+    return 0;
+}

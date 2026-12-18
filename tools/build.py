@@ -8,7 +8,8 @@ import subprocess
 import sys
 import tempfile
 
-from layout import BASE, IMPORTS, RAM, SIZE, TARGETS, UNITS, partition
+from layout import (BASE, IMPORTS, RAM, SIZE, TARGET_IMPORTS, TARGET_SYMBOLS,
+                    TARGETS, UNITS, partition)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -43,13 +44,26 @@ def compile_unit(run, compiler, unit):
         data=asm + b'\n.text\n.align 2, 0\n')
 
 
-def generate_layout(work, data):
+def generate_layout(work, data, game=None):
     # Only the complement of UNITS goes to the assembler. Imported symbols
     # are marked Thumb so the linker can emit direct calls without veneers.
     asm = ['.thumb']
-    ld = [f'{name} = {addr:#x};' for name, addr in RAM.items()] + ['SECTIONS {']
+    symbols = dict(RAM)
+    if game is not None:
+        for name, addr in TARGET_SYMBOLS.get(game, {}).items():
+            if name in symbols:
+                raise ValueError(f'duplicate symbol: {name}')
+            if not (BASE <= addr < BASE + SIZE):
+                raise ValueError(f'target symbol outside ROM: {name}')
+            symbols[name] = addr
+    ld = [f'{name} = {addr:#x};' for name, addr in symbols.items()] + ['SECTIONS {']
     raw = bytearray()
     pending = dict(IMPORTS)
+    if game is not None:
+        for offset, symbol in TARGET_IMPORTS.get(game, {}).items():
+            if offset in pending:
+                raise ValueError(f'duplicate import offset: {offset:#x}')
+            pending[offset] = symbol
     for start, end, name in partition(UNITS, SIZE):
         if name:
             selector = f'{name}.o(.text)'
@@ -97,7 +111,7 @@ def build(game, rom, compiler):
 
         for unit in UNITS:
             compile_unit(run, compiler, unit)
-        raw_size = generate_layout(work, data)
+        raw_size = generate_layout(work, data, game)
         run('arm-none-eabi-as', '-mcpu=arm7tdmi', '-o', 'original.o', 'original.s')
         run('arm-none-eabi-ld', '-T', 'layout.ld', '-Map', game + '.map',
             '-o', game + '.elf', 'original.o', *(u.name + '.o' for u in UNITS))

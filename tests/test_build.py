@@ -9,7 +9,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import build
-from layout import TARGETS, Unit, UNITS, SIZE, partition
+from layout import BASE, TARGETS, Unit, UNITS, SIZE, partition
 
 
 class MatchingTests(unittest.TestCase):
@@ -51,7 +51,8 @@ class MatchingTests(unittest.TestCase):
         data = bytes(range(32))
         units = [Unit(4, 12, 'one'), Unit(12, 16, 'two'), Unit(20, 32, 'three')]
         with tempfile.TemporaryDirectory() as tmp, patch.multiple(
-                build, SIZE=32, UNITS=units, IMPORTS={16: 'TestFunction'}):
+                build, SIZE=32, UNITS=units, IMPORTS={16: 'TestFunction'},
+                TARGET_IMPORTS={}, TARGET_SYMBOLS={}):
             work = Path(tmp)
             self.assertEqual(build.generate_layout(work, data), 8)
             self.assertEqual((work / 'unmatched.bin').read_bytes(), data[:4] + data[16:20])
@@ -59,9 +60,45 @@ class MatchingTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     build.generate_layout(work, data)
 
+    def test_target_imports_and_symbols(self):
+        data = bytes(range(32))
+        units = [Unit(4, 12, 'one')]
+        with tempfile.TemporaryDirectory() as tmp, patch.multiple(
+                build, SIZE=32, UNITS=units, RAM={'ramSym': 0x03000000},
+                IMPORTS={16: 'SharedFn'},
+                TARGET_IMPORTS={'firered': {20: 'TargetFn'}},
+                TARGET_SYMBOLS={'firered': {'romTable': BASE + 24}}):
+            work = Path(tmp)
+            self.assertEqual(build.generate_layout(work, data, 'firered'), 24)
+            self.assertIn('TargetFn:', (work / 'original.s').read_text())
+            self.assertIn(f'romTable = {BASE + 24:#x};', (work / 'layout.ld').read_text())
+
+            with patch.object(build, 'TARGET_IMPORTS', {'firered': {16: 'ClashFn'}}):
+                with self.assertRaisesRegex(ValueError, 'duplicate import'):
+                    build.generate_layout(work, data, 'firered')
+
+            with patch.object(build, 'TARGET_IMPORTS', {'firered': {8: 'InsideC'}}):
+                with self.assertRaisesRegex(ValueError, 'overlaps C'):
+                    build.generate_layout(work, data, 'firered')
+
+            with patch.object(build, 'TARGET_SYMBOLS', {'firered': {'ramSym': BASE + 24}}):
+                with self.assertRaisesRegex(ValueError, 'duplicate symbol'):
+                    build.generate_layout(work, data, 'firered')
+
+            with patch.object(build, 'TARGET_SYMBOLS', {'firered': {'badRom': BASE + 64}}):
+                with self.assertRaisesRegex(ValueError, 'outside ROM'):
+                    build.generate_layout(work, data, 'firered')
+
     def test_strings(self):
         with tempfile.TemporaryDirectory() as tmp:
             exe = Path(tmp) / 'strings'
             subprocess.run([os.environ.get('CC', 'cc'), '-std=c99', '-Wall', '-Werror',
                             str(ROOT / 'tests/strings.c'), '-o', exe], check=True)
+            subprocess.run([exe], check=True)
+
+    def test_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / 'text'
+            subprocess.run([os.environ.get('CC', 'cc'), '-std=c99', '-Wall', '-Werror',
+                            str(ROOT / 'tests/text.c'), '-o', exe], check=True)
             subprocess.run([exe], check=True)

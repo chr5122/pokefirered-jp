@@ -27,17 +27,103 @@ UNITS = (
     Unit(0x292C, 0x295C, 'arena_init'),
     Unit(0x2B80, 0x2C1C, 'heap'),
     Unit(0x2C1C, 0x2C28, 'text_init'),
+    Unit(0x2C28, 0x3AF0, 'text_printer'),
+    Unit(0x5348, 0x5C5C, 'text_fonts'),
+    Unit(0x5D90, 0x5DC0, 'text_width'),
+    Unit(0x6234, 0x668C, 'text_glyphs'),
     Unit(0x8900, 0x89F4, 'string'),
 )
 
-# Thumb entry points still supplied by the local input.
+# Shared Thumb entry points still supplied by the local input.
 IMPORTS = {
     0x295C: 'ArenaAlloc',
     0x2A08: 'ArenaFree',
     0x2AE8: 'ArenaAllocZeroed',
     0x2B28: 'ArenaCheck',
+    0x3EEC: 'CopyWindowToVram',
+    0x41BC: 'BlitBitmapRectToWindow',
+    0x4344: 'FillWindowPixelRect',
+    0x4428: 'FillWindowPixelBuffer',
+    0x4474: 'ScrollWindow',
+    0x71A44: 'PlayBGM',
+    0x71A70: 'PlaySE',
+    0x71B84: 'IsSEPlaying',
 }
-RAM = {'heapBase': 0x03000A38, 'heapCapacity': 0x03000A3C, 'fontTable': 0x03003DD0}
+
+# Target-specific Thumb entry points (e.g. libgcc call_via thunks, m4a).
+TARGET_IMPORTS = {
+    'firered': {
+        0x1C1228: 'm4aMPlayContinue',
+        0x1C18F8: 'm4aMPlayStop',
+        0x1C7ACC: '_call_via_r1',
+        0x1C7AD0: '_call_via_r2',
+    },
+    'leafgreen': {
+        0x1C1204: 'm4aMPlayContinue',
+        0x1C18D4: 'm4aMPlayStop',
+        0x1C7AA8: '_call_via_r1',
+        0x1C7AAC: '_call_via_r2',
+    },
+}
+
+# Target-specific ROM data symbols still supplied by the local input.
+TARGET_SYMBOLS = {
+    'firered': {
+        'sFontHalfRowOffsets': 0x081CDF40,
+        'sDownArrowTiles': 0x081CE048,
+        'sDownArrowYCoords': 0x081CE548,
+        'sWindowVerticalScrollSpeeds': 0x081CE54C,
+        'sGlyphWidthFuncs': 0x081CE550,
+        'sKeypadIcons': 0x081CE5C0,
+        'gKeypadIconTiles': 0x081CE5F4,
+        'sFontSmallJapaneseGlyphs': 0x081CEDF4,
+        'sFontTallJapaneseGlyphs': 0x081D2DF4,
+        'sFontNormalJapaneseGlyphs': 0x081D6DF4,
+        'sFontNormalJapaneseGlyphWidths': 0x081DEDF4,
+        'sFontMaleJapaneseGlyphs': 0x081DEF0C,
+        'sFontMaleJapaneseGlyphWidths': 0x081E6F0C,
+        'sFontFemaleJapaneseGlyphs': 0x081E7024,
+        'sFontFemaleJapaneseGlyphWidths': 0x081EF024,
+        'sFontBoldJapaneseGlyphs': 0x081EF13C,
+    },
+    'leafgreen': {
+        'sFontHalfRowOffsets': 0x081CDF1C,
+        'sDownArrowTiles': 0x081CE024,
+        'sDownArrowYCoords': 0x081CE524,
+        'sWindowVerticalScrollSpeeds': 0x081CE528,
+        'sGlyphWidthFuncs': 0x081CE52C,
+        'sKeypadIcons': 0x081CE59C,
+        'gKeypadIconTiles': 0x081CE5D0,
+        'sFontSmallJapaneseGlyphs': 0x081CEDD0,
+        'sFontTallJapaneseGlyphs': 0x081D2DD0,
+        'sFontNormalJapaneseGlyphs': 0x081D6DD0,
+        'sFontNormalJapaneseGlyphWidths': 0x081DEDD0,
+        'sFontMaleJapaneseGlyphs': 0x081DEEE8,
+        'sFontMaleJapaneseGlyphWidths': 0x081E6EE8,
+        'sFontFemaleJapaneseGlyphs': 0x081E7000,
+        'sFontFemaleJapaneseGlyphWidths': 0x081EF000,
+        'sFontBoldJapaneseGlyphs': 0x081EF118,
+    },
+}
+
+RAM = {
+    'sTempTextPrinter': 0x02020010,
+    'sTextPrinters': 0x02020030,
+    'gWindows': 0x02020430,
+    'gQuestLogState': 0x0203AD72,
+    'heapBase': 0x03000A38,
+    'heapCapacity': 0x03000A3C,
+    'sFontHalfRowLookupTable': 0x03000A40,
+    'sLastTextBgColor': 0x03000AE2,
+    'sLastTextFgColor': 0x03000AE4,
+    'sLastTextShadowColor': 0x03000AE6,
+    'gMain': 0x03003130,
+    'fontTable': 0x03003DD0,
+    'gGlyphInfo': 0x03003DE0,
+    'gTextFlags': 0x03003E90,
+    'gSaveBlock2Ptr': 0x0300504C,
+    'gMPlayInfo_BGM': 0x03007350,
+}
 
 
 def partition(units, size):
